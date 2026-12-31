@@ -7,6 +7,14 @@
 
 libhal compatible device library for the storage family of devices.
 
+| Directory | Package version  | Requires |
+| --------- | ---------------- | -------- |
+| `v1/`     | `0.0.x`          | libhal 4 |
+| `v2/`     | `2.0.0-alpha.N`  | libhal 5 |
+
+Each directory is built, tested and released on its own. Neither has any
+drivers yet. New drivers go in `v2/`. The commands below are for `v1/`.
+
 ## 🏗️ Building Demos
 
 To build demos, start at the root of the repo and execute the following command:

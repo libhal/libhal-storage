@@ -26,6 +26,16 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  pre-commit:
+    name: 🧹 Lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: pre-commit/action@v3.0.1
+
   # Path filtering is done here rather than with `on.<event>.paths` because a
   # workflow skipped by a path filter never reports its checks, leaving
   # required status checks stuck in "pending".
@@ -37,6 +47,7 @@ jobs:
       pull-requests: read
     outputs:
       v1: ${{ steps.filter.outputs.v1 }}
+      v2: ${{ steps.filter.outputs.v2 }}
     steps:
       - uses: actions/checkout@v4
       - uses: dorny/paths-filter@v3
@@ -46,6 +57,9 @@ jobs:
             # Changes to the documentation don't start the builds.
             v1:
               - "v1/**/!(*.md)"
+              - ".github/workflows/ci.yml"
+            v2:
+              - "v2/**/!(*.md)"
               - ".github/workflows/ci.yml"
 
   library_check_v1:
@@ -68,6 +82,21 @@ jobs:
     with:
       dir: v1
       macos_timeout_minutes: 10
+    secrets: inherit
+
+  # Builds the package and runs its unit tests and test_package.
+  deployment_check_v2:
+    needs: changes
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      needs.changes.outputs.v2 == 'true'
+    uses: libhal/ci/.github/workflows/package_and_upload_all.yml@5.x.y
+    with:
+      modules_support_needed: true
+      coroutine_support_needed: false
+      dir: v2
+      llvm_profile: hal/tc/llvm-23
+      conan_version: 2.33.0  # first release that knows clang 23
     secrets: inherit
 
   demo_check_lpc4074:
@@ -116,9 +145,11 @@ jobs:
     name: ✅ CI Status
     if: always()
     needs:
+      - pre-commit
       - changes
       - library_check_v1
       - deployment_check_v1
+      - deployment_check_v2
       - demo_check_lpc4074
       - demo_check_lpc4078
       - demo_check_stm32f103c8
